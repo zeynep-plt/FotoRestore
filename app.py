@@ -2,6 +2,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 import cv2
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 st.set_page_config(
     page_title="FotoRestore",
@@ -27,12 +28,14 @@ st.markdown("""
 }
 
 header[data-testid="stHeader"] {
-    background: #FAF8F5;
-    height: 2rem;
+    display: none !important;
+    height: 0 !important;
 }
 
-[data-testid="stToolbar"] {
-    background: transparent;
+[data-testid="stToolbar"],
+#MainMenu,
+footer {
+    display: none !important;
 }
 
 .block-container {
@@ -214,13 +217,37 @@ div[data-testid="stFileUploader"] {
     background: #FFFFFF;
     border: 1px dashed #D9A18D;
     border-radius: 7px;
-    padding: 4px;
+    padding: 2px 5px !important;
     font-size: 10px;
+}
+
+/* Ana sayfadaki fotoğraf yükleme alanını daha kompakt tut */
+div[data-testid="stFileUploader"] [data-testid="stFileUploaderDropzone"] {
+    min-height: 58px !important;
+    height: 58px !important;
+    padding: 6px 10px !important;
+    gap: 8px !important;
+}
+
+div[data-testid="stFileUploader"] [data-testid="stFileUploaderDropzone"] > div {
+    gap: 8px !important;
+}
+
+div[data-testid="stFileUploader"] [data-testid="stFileUploaderDropzone"] p {
+    font-size: 10px !important;
+    margin: 0 !important;
+    line-height: 1.2 !important;
+}
+
+div[data-testid="stFileUploader"] [data-testid="stFileUploaderDropzone"] svg {
+    width: 18px !important;
+    height: 18px !important;
 }
 
 div[data-testid="stFileUploader"] button {
     font-size: 10px !important;
     padding: 3px 7px !important;
+    min-height: 28px !important;
 }
 
 div[data-testid="stImage"] {
@@ -615,10 +642,9 @@ page = st.sidebar.radio(
         "🎨 Fotoğraf Filtreleri",
         "✨ Özel Efektler",
         "✨ Fotoğraf İyileştirme",
-        "⚙️ Görüntü İşleme",
+        "🖼️ Görüntü Düzenleme",
         "👤 Yüz Algılama",
         "🖼️ Fotoğraf Karşılaştırma",
-        "ℹ️ Hakkında"
     ],
     key="navigation"
 )
@@ -659,30 +685,6 @@ original = load_photo()
 
 if page == "🏠 Ana Sayfa":
 
-    st.markdown("""
-    <div class="hero-title">FotoRestore</div>
-    <div class="hero-subtitle">
-        Fotoğraflarınıza Yeniden Hayat Verin
-    </div>
-    <div class="hero-description">
-        Eski, bulanık ve soluk fotoğraflarınızı
-        gelişmiş görüntü işleme teknikleriyle yenileyin.
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.markdown("""
-    <div class="panel" style="text-align:center; max-width:560px; margin:0 auto 5px auto;">
-        <div style="font-size:19px;">📸</div>
-        <h2 style="font-size:14px !important; margin:2px 0; color:#514943;">
-            Geçmişi Yeniden Canlandırın
-        </h2>
-        <p style="font-size:9px !important; margin:0; color:#817873;">
-            Fotoğraflarınızı yükleyin, görüntü işleme araçlarını
-            keşfedin ve sonuçları kaydedin.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
-
     animation_html = """
     <html>
     <head>
@@ -692,8 +694,9 @@ if page == "🏠 Ana Sayfa":
         background:transparent;
     }
     .scene {
-        max-width:390px;
-        height:140px;
+        width:100%;
+        max-width:360px;
+        height:190px;
         margin:auto;
         position:relative;
         overflow:hidden;
@@ -704,8 +707,9 @@ if page == "🏠 Ana Sayfa":
     .scene img {
         width:100%;
         height:100%;
-        object-fit:cover;
+        object-fit:contain;
         position:absolute;
+        background:#F3F0EC;
         inset:0;
     }
     .old {
@@ -750,9 +754,9 @@ if page == "🏠 Ana Sayfa":
     <body>
     <div class="scene">
         <img class="old"
-        src="https://commons.wikimedia.org/wiki/Special:FilePath/Woman_1900_hg.jpg">
+        src="https://commons.wikimedia.org/wiki/Special:FilePath/African_American_woman_1890.jpg">
         <img class="new"
-        src="https://commons.wikimedia.org/wiki/Special:FilePath/Woman_1900_hg.jpg">
+        src="https://commons.wikimedia.org/wiki/Special:FilePath/African_American_woman_1890.jpg">
         <div class="line"></div>
         <div class="tag left">ÖNCESİ</div>
         <div class="tag right">SONRASI</div>
@@ -763,7 +767,7 @@ if page == "🏠 Ana Sayfa":
 
     components.html(
         animation_html,
-        height=150,
+        height=198,
         scrolling=False
     )
 
@@ -774,7 +778,7 @@ if page == "🏠 Ana Sayfa":
     features = [
         ("🪄", "Fotoğraf İyileştirme", "Fotoğraflarınızı yenileyin."),
         ("🎨", "Renk Düzenleme", "Renkleri canlandırın."),
-        ("⚙️", "Görüntü İşleme", "Farklı algoritmaları deneyin."),
+        ("🖼️", "Görüntü Düzenleme", "Fotoğrafınızı dilediğiniz gibi düzenleyin."),
         ("👤", "Yüz Algılama", "Fotoğraflardaki yüzleri bulun.")
     ]
 
@@ -871,39 +875,263 @@ elif page == "🎨 Fotoğraf Filtreleri":
 elif page == "✨ Özel Efektler":
 
     st.markdown("# ✨ Özel Efektler")
-    st.markdown("Fotoğrafınıza ışık, doku ve dijital efektler ekleyin.")
+    st.caption("Fotoğrafınıza zarif çıkartmalar, yazılar ve yaratıcı dokunuşlar ekleyin.")
+
+    if "custom_stickers" not in st.session_state:
+        st.session_state.custom_stickers = []
+    if "custom_texts" not in st.session_state:
+        st.session_state.custom_texts = []
 
     if original is None:
-        st.info("Efektleri kullanmak için sol menüden bir fotoğraf yükleyin.")
+        st.info("Özel efektleri kullanmak için sol menüden bir fotoğraf yükleyin.")
     else:
-        effect_names = ["Glow", "Vignette", "Film Grain", "Light Leak", "Glitch", "Chromatic Aberration", "Bloom", "Noise"]
-        effect_descriptions = {
-            "Glow": "Fotoğrafa yumuşak bir ışıltı ekler.",
-            "Vignette": "Fotoğrafın kenarlarını karartır.",
-            "Film Grain": "Analog film tanecikleri ekler.",
-            "Light Leak": "Bir köşeden sıcak ışık sızıntısı oluşturur.",
-            "Glitch": "Renk kanallarında dijital kayma oluşturur.",
-            "Chromatic Aberration": "Kırmızı ve mavi kanalları hafifçe kaydırır.",
-            "Bloom": "Parlak alanların çevresinde ışık yayılması oluşturur.",
-            "Noise": "Fotoğrafa ayarlanabilir rastgele gürültü ekler."
+        sticker_catalog = {
+            "Romantik": ["💗", "💖", "💕", "💘", "🌹", "💐", "🦋", "💌"],
+            "Doğa": ["🌸", "🌼", "🌷", "🌿", "🍃", "🌙", "☀️", "⭐"],
+            "Minimal": ["✦", "✧", "♡", "☆", "☾", "♛", "❋", "∞"],
+            "Seyahat": ["✈️", "🧳", "🌍", "📍", "🌴", "🌊", "☁️", "🚲"],
+            "Kutlama": ["🎀", "🎁", "🎉", "🥂", "✨", "💫", "🪩", "🎂"]
         }
-        selected_effect = st.selectbox("Bir efekt seçin", effect_names, key="gallery_effect")
-        strength = st.slider("Efekt yoğunluğu", 0, 100, 55, key="effect_strength")
-        st.caption(effect_descriptions[selected_effect])
-        preview = apply_effect(original, selected_effect, strength)
-        left, right = st.columns(2)
+
+        left, right = st.columns([0.88, 1.55], gap="medium")
+
         with left:
-            st.image(original, caption="Orijinal Fotoğraf", use_container_width=True)
+            st.markdown("### Çıkartma koleksiyonu")
+            category = st.selectbox(
+                "Koleksiyon",
+                list(sticker_catalog.keys()),
+                key="sticker_category_compact"
+            )
+            sticker_columns = st.columns(4)
+            for index, sticker in enumerate(sticker_catalog[category]):
+                with sticker_columns[index % 4]:
+                    if st.button(
+                        sticker,
+                        key=f"sticker_pick_compact_{category}_{index}",
+                        use_container_width=True
+                    ):
+                        st.session_state.selected_sticker = sticker
+
+            selected_sticker = st.session_state.get("selected_sticker", "✨")
+            st.markdown(f"**Seçili:** {selected_sticker}")
+
+            with st.expander("Çıkartma ayarları", expanded=True):
+                sticker_size = st.slider("Boyut", 22, 150, 58, key="sticker_size_compact")
+                sticker_rotation = st.slider("Döndürme", -180, 180, 0, 5, key="sticker_rotation_compact")
+                sticker_opacity = st.slider("Saydamlık", 20, 100, 100, key="sticker_opacity_compact")
+                sticker_position = st.selectbox(
+                    "Hızlı konum",
+                    ["Serbest konum", "Sol üst", "Üst orta", "Sağ üst", "Orta sol", "Tam orta", "Orta sağ", "Sol alt", "Alt orta", "Sağ alt"],
+                    key="sticker_position_compact"
+                )
+                st.markdown("**Fotoğraf efekti**")
+                custom_effect_name = st.selectbox(
+                    "Uygulanacak efekt",
+                    ["Efekt yok", "Glow", "Vignette", "Film Grain", "Light Leak", "Glitch", "Chromatic Aberration", "Bloom", "Noise"],
+                    key="custom_effect_name_compact"
+                )
+                custom_effect_strength = st.slider(
+                    "Efekt yoğunluğu", 0, 100, 50,
+                    key="custom_effect_strength_compact",
+                    disabled=custom_effect_name == "Efekt yok"
+                )
+                if st.button("✨ Efekti Uygula", key="apply_custom_effect_compact", use_container_width=True):
+                    if custom_effect_name == "Efekt yok":
+                        st.session_state.custom_effect_applied = False
+                        st.info("Önce uygulanacak bir efekt seçin.")
+                    else:
+                        st.session_state.custom_effect_applied = True
+                        st.session_state.custom_effect_name = custom_effect_name
+                        st.session_state.custom_effect_strength = custom_effect_strength
+                        st.success(f"{custom_effect_name} efekti fotoğrafa uygulandı.")
+                if sticker_position == "Serbest konum":
+                    pos_col1, pos_col2 = st.columns(2)
+                    sticker_x = pos_col1.slider("Yatay", 0, 100, 50, key="sticker_x_compact")
+                    sticker_y = pos_col2.slider("Dikey", 0, 100, 50, key="sticker_y_compact")
+                else:
+                    positions = {
+                        "Sol üst": (12, 12), "Üst orta": (50, 12), "Sağ üst": (88, 12),
+                        "Orta sol": (12, 50), "Tam orta": (50, 50), "Orta sağ": (88, 50),
+                        "Sol alt": (12, 88), "Alt orta": (50, 88), "Sağ alt": (88, 88)
+                    }
+                    sticker_x, sticker_y = positions[sticker_position]
+
+                if st.button("＋ Fotoğrafa ekle", key="add_custom_sticker_compact", use_container_width=True):
+                    st.session_state.custom_stickers.append({
+                        "symbol": selected_sticker,
+                        "size": sticker_size,
+                        "x": sticker_x,
+                        "y": sticker_y,
+                        "rotation": sticker_rotation,
+                        "opacity": sticker_opacity
+                    })
+                    st.rerun()
+
+            with st.expander("Yazı ekle"):
+                overlay_text = st.text_input("Metin", placeholder="Güzel anılar...")
+                text_color = st.color_picker("Yazı rengi", "#FFFFFF")
+                text_size = st.slider("Yazı boyutu", 14, 80, 30, key="overlay_text_size_compact")
+                text_x = st.slider("Yatay konum", 0, 100, 50, key="overlay_text_x_compact")
+                text_y = st.slider("Dikey konum", 0, 100, 85, key="overlay_text_y_compact")
+                if st.button("＋ Yazıyı ekle", key="add_custom_text_compact", use_container_width=True):
+                    if overlay_text.strip():
+                        st.session_state.custom_texts.append({
+                            "text": overlay_text.strip(),
+                            "color": text_color,
+                            "size": text_size,
+                            "x": text_x,
+                            "y": text_y
+                        })
+                        st.rerun()
+                    else:
+                        st.warning("Önce eklenecek yazıyı girin.")
+
+            with st.expander("Çerçeve ve ışık"):
+                frame_style = st.selectbox(
+                    "Çerçeve",
+                    ["Çerçevesiz", "Beyaz", "Krem", "Terracotta", "İnce siyah"],
+                    key="frame_style_compact"
+                )
+                frame_width = st.slider("Çerçeve kalınlığı", 3, 30, 10, key="frame_width_compact")
+                light_style = st.selectbox(
+                    "Işık dokunuşu",
+                    ["Efekt yok", "Altın saat ışığı", "Yumuşak parıltı", "Lens parlaması", "Işıltılı atmosfer"],
+                    key="light_style_compact"
+                )
+                light_strength = st.slider("Işık yoğunluğu", 0, 100, 30, key="light_strength_compact")
+
+        preview = original.copy()
+        height, width = preview.shape[:2]
+
+        if st.session_state.get("custom_effect_applied", False):
+            preview = apply_effect(
+                preview,
+                st.session_state.custom_effect_name,
+                st.session_state.custom_effect_strength
+            )
+
+        if light_style != "Efekt yok" and light_strength > 0:
+            overlay = preview.astype(np.float32)
+            yy, xx = np.mgrid[0:height, 0:width]
+            amount = light_strength / 100.0
+            if light_style == "Yumuşak parıltı":
+                blurred = cv2.GaussianBlur(preview, (0, 0), 16)
+                overlay = overlay * (1 - 0.28 * amount) + blurred.astype(np.float32) * (0.28 * amount)
+            else:
+                center_x = int(width * 0.78)
+                center_y = int(height * 0.12)
+                radius = max(width, height) * (0.38 if light_style == "Lens parlaması" else 0.65)
+                glow = np.exp(-((xx - center_x) ** 2 + (yy - center_y) ** 2) / (2 * radius ** 2))
+                if light_style == "Lens parlaması":
+                    glow += 0.35 * np.exp(-((xx - width * .48) ** 2 + (yy - height * .42) ** 2) / (2 * (radius * .18) ** 2))
+                if light_style == "Altın saat ışığı":
+                    overlay[:, :, 0] += glow * 18 * amount
+                    overlay[:, :, 1] += glow * 30 * amount
+                    overlay[:, :, 2] += glow * 62 * amount
+                else:
+                    overlay[:, :, 0] += glow * 25 * amount
+                    overlay[:, :, 1] += glow * 35 * amount
+                    overlay[:, :, 2] += glow * 55 * amount
+            preview = np.clip(overlay, 0, 255).astype(np.uint8)
+
+        pil_image = Image.fromarray(preview.astype(np.uint8)).convert("RGBA")
+
+        font_candidates = [
+            "C:/Windows/Fonts/seguiemj.ttf",
+            "C:/Windows/Fonts/arial.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+        ]
+
+        def get_overlay_font(size):
+            for font_path in font_candidates:
+                try:
+                    return ImageFont.truetype(font_path, size=size)
+                except OSError:
+                    continue
+            return ImageFont.load_default()
+
+        for item in st.session_state.custom_stickers:
+            sticker_layer = Image.new("RGBA", pil_image.size, (0, 0, 0, 0))
+            sticker_draw = ImageDraw.Draw(sticker_layer)
+            font = get_overlay_font(item["size"])
+            px = int(width * item["x"] / 100)
+            py = int(height * item["y"] / 100)
+            alpha = int(255 * item.get("opacity", 100) / 100)
+            sticker_draw.text(
+                (px, py),
+                item["symbol"],
+                font=font,
+                fill=(255, 255, 255, alpha),
+                stroke_width=max(1, item["size"] // 22),
+                stroke_fill=(190, 105, 65, alpha),
+                anchor="mm"
+            )
+            sticker_layer = sticker_layer.rotate(
+                item["rotation"],
+                resample=Image.Resampling.BICUBIC,
+                center=(px, py)
+            )
+            pil_image = Image.alpha_composite(pil_image, sticker_layer)
+
+        draw = ImageDraw.Draw(pil_image)
+        for item in st.session_state.custom_texts:
+            font = get_overlay_font(item["size"])
+            px = int(width * item["x"] / 100)
+            py = int(height * item["y"] / 100)
+            rgb = tuple(int(item["color"].lstrip("#")[i:i+2], 16) for i in (0, 2, 4))
+            draw.text(
+                (px, py),
+                item["text"],
+                font=font,
+                fill=rgb + (255,),
+                stroke_width=2,
+                stroke_fill=(30, 25, 20, 150),
+                anchor="mm"
+            )
+
+        preview = np.array(pil_image.convert("RGB"))
+        frame_colors = {
+            "Beyaz": (255, 255, 255),
+            "Krem": (244, 229, 210),
+            "Terracotta": (205, 119, 85),
+            "İnce siyah": (35, 35, 35)
+        }
+        if frame_style != "Çerçevesiz":
+            preview = cv2.copyMakeBorder(
+                preview, frame_width, frame_width, frame_width, frame_width,
+                cv2.BORDER_CONSTANT, value=frame_colors[frame_style]
+            )
+
         with right:
-            st.image(preview, caption=f"{selected_effect} – %{strength}", use_container_width=True)
-        if st.button("✨ Efekti Fotoğrafıma Uygula", use_container_width=True, key="apply_gallery_effect"):
-            st.session_state.edited_image = preview.copy()
-            st.session_state.active_effect = selected_effect
-            st.success(f"{selected_effect} efekti uygulandı.")
-        if st.session_state.edited_image is not None:
-            st.markdown("### Son düzenlemeniz")
-            st.image(st.session_state.edited_image, use_container_width=True)
-            show_download(st.session_state.edited_image, "fotorestore_efekt.png")
+            st.markdown("### Fotoğraf ön izlemesi")
+            st.image(preview, use_container_width=True)
+            st.caption("Her yeni çıkartma kendi konum ayarıyla eklenir; aynı fotoğrafa farklı yerlere birden fazla çıkartma yerleştirebilirsiniz.")
+
+            if st.session_state.custom_stickers or st.session_state.custom_texts:
+                st.markdown("**Eklenen öğeler**")
+                for index, item in enumerate(st.session_state.custom_stickers):
+                    st.caption(f"Çıkartma {index + 1}: {item['symbol']} · X: {item['x']} · Y: {item['y']}")
+                for index, item in enumerate(st.session_state.custom_texts):
+                    st.caption(f"Yazı {index + 1}: {item['text']}")
+
+            action_col1, action_col2 = st.columns(2)
+            with action_col1:
+                if st.button("Son öğeyi kaldır", use_container_width=True, key="remove_last_overlay"):
+                    if st.session_state.custom_texts:
+                        st.session_state.custom_texts.pop()
+                    elif st.session_state.custom_stickers:
+                        st.session_state.custom_stickers.pop()
+                    st.rerun()
+            with action_col2:
+                if st.button("Tümünü temizle", use_container_width=True, key="clear_all_overlays"):
+                    st.session_state.custom_stickers = []
+                    st.session_state.custom_texts = []
+                    st.rerun()
+
+            if st.button("✓ Tasarımı uygula ve indir", use_container_width=True, key="apply_custom_design_compact"):
+                st.session_state.edited_image = preview.copy()
+                show_download(preview, "fotorestore_ozel_tasarim.png")
 
 elif page == "✨ Fotoğraf İyileştirme":
 
@@ -1028,11 +1256,11 @@ elif page == "✨ Fotoğraf İyileştirme":
             show_download(st.session_state.edited_image)
 
 
-elif page == "⚙️ Görüntü İşleme":
+elif page == "🖼️ Görüntü Düzenleme":
 
-    st.markdown("# ⚙️ Görüntü İşleme")
+    st.markdown("# 🖼️ Görüntü Düzenleme")
     st.markdown(
-        "Farklı görüntü işleme algoritmalarını fotoğrafınız üzerinde deneyin."
+        "Çizikleri azaltın, arka planı yumuşatın ve solmuş renkleri canlandırın."
     )
 
     if original is None:
@@ -1043,11 +1271,15 @@ elif page == "⚙️ Görüntü İşleme":
         operation = st.selectbox(
             "Uygulanacak İşlemi Seçin",
             [
+                "Çizik ve Küçük Lekeleri Azaltma",
+                "Arka Planı Bulanıklaştırma",
+                "Solmuş Renkleri Canlandırma",
+                "Gürültü Temizleme",
+                "Netlik Artırma",
                 "Gri Tonlama",
                 "Gaussian Blur",
                 "Median Blur",
                 "Canny Kenar Tespiti",
-                "Unsharp Mask",
                 "Yatay Çevirme",
                 "Dikey Çevirme",
                 "90 Derece Döndürme"
@@ -1063,7 +1295,45 @@ elif page == "⚙️ Görüntü İşleme":
                 use_container_width=True
             )
 
-        if operation == "Gri Tonlama":
+        if operation == "Çizik ve Küçük Lekeleri Azaltma":
+            st.caption("Otomatik maske ile küçük, parlak çizik ve lekeleri azaltmayı dener. Her fotoğrafta kusursuz sonuç garanti değildir.")
+            gray_for_mask = cv2.cvtColor(original, cv2.COLOR_RGB2GRAY)
+            kernel_mask = cv2.getStructuringElement(cv2.MORPH_RECT, (9, 3))
+            blackhat = cv2.morphologyEx(gray_for_mask, cv2.MORPH_BLACKHAT, kernel_mask)
+            _, mask = cv2.threshold(blackhat, 18, 255, cv2.THRESH_BINARY)
+            mask = cv2.dilate(mask, np.ones((3, 3), np.uint8), iterations=1)
+            result = cv2.inpaint(original, mask, 3, cv2.INPAINT_TELEA)
+
+        elif operation == "Arka Planı Bulanıklaştırma":
+            st.caption("Merkezdeki konuyu yaklaşık olarak koruyan basit bir maske kullanır; karmaşık sahnelerde kenarlar tam doğru ayrılmayabilir.")
+            strength = st.slider("Bulanıklık seviyesi", 5, 41, 21, step=2)
+            h, w = original.shape[:2]
+            blurred_bg = cv2.GaussianBlur(original, (strength, strength), 0)
+            mask = np.zeros((h, w), dtype=np.uint8)
+            cv2.ellipse(mask, (w // 2, h // 2), (int(w * 0.30), int(h * 0.42)), 0, 0, 360, 255, -1)
+            mask = cv2.GaussianBlur(mask, (31, 31), 0)
+            alpha = (mask.astype(np.float32) / 255.0)[:, :, None]
+            result = (original.astype(np.float32) * alpha + blurred_bg.astype(np.float32) * (1 - alpha)).clip(0, 255).astype(np.uint8)
+
+        elif operation == "Solmuş Renkleri Canlandırma":
+            st.caption("LAB renk uzayında yerel kontrastı artırarak solgun görünümü azaltır.")
+            lab = cv2.cvtColor(original, cv2.COLOR_RGB2LAB)
+            l, a, b = cv2.split(lab)
+            clip = st.slider("Canlandırma gücü", 1.0, 4.0, 2.0, step=0.5)
+            clahe = cv2.createCLAHE(clipLimit=float(clip), tileGridSize=(8, 8))
+            l = clahe.apply(l)
+            result = cv2.cvtColor(cv2.merge((l, a, b)), cv2.COLOR_LAB2RGB)
+
+        elif operation == "Gürültü Temizleme":
+            strength = st.slider("Temizleme gücü", 3, 15, 7, step=2)
+            result = cv2.fastNlMeansDenoisingColored(original, None, strength, strength, 7, 21)
+
+        elif operation == "Netlik Artırma":
+            amount = st.slider("Netlik gücü", 0.5, 2.5, 1.2, step=0.1)
+            soft = cv2.GaussianBlur(original, (0, 0), 2)
+            result = cv2.addWeighted(original, 1 + amount, soft, -amount, 0)
+
+        elif operation == "Gri Tonlama":
             result = cv2.cvtColor(
                 original,
                 cv2.COLOR_RGB2GRAY
@@ -1290,61 +1560,6 @@ elif page == "🖼️ Fotoğraf Karşılaştırma":
 
             show_download(st.session_state.edited_image)
 
-
-elif page == "ℹ️ Hakkında":
-
-    st.markdown("# ℹ️ FotoRestore Hakkında")
-
-    st.markdown("""
-    <div class="panel">
-        <h2>📸 FotoRestore Nedir?</h2>
-        <p>
-            FotoRestore, eski, bulanık ve düşük kaliteli fotoğrafları
-            görüntü işleme teknikleriyle iyileştirmek amacıyla
-            geliştirilmiş bir Python uygulamasıdır.
-        </p>
-        <p>
-            Kullanıcılar farklı görüntü işleme algoritmalarını
-            deneyebilir, fotoğraflarını düzenleyebilir ve sonuçları
-            bilgisayarlarına indirebilir.
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.markdown("## 🧰 Kullanılan Teknolojiler")
-
-    cols = st.columns(3)
-
-    technologies = [
-        ("🐍", "Python", "Programlama dili"),
-        ("👁️", "OpenCV", "Görüntü işleme"),
-        ("🌐", "Streamlit", "Kullanıcı arayüzü")
-    ]
-
-    for col, tech in zip(cols, technologies):
-        with col:
-            st.markdown(f"""
-            <div class="feature-card">
-                <div class="feature-icon">{tech[0]}</div>
-                <div class="feature-title">{tech[1]}</div>
-                <div class="feature-text">{tech[2]}</div>
-            </div>
-            """, unsafe_allow_html=True)
-
-    st.markdown("## ✨ Projenin Özellikleri")
-
-    st.markdown("""
-    - Fotoğraf iyileştirme
-    - Renk ve parlaklık düzenleme
-    - Kontrast iyileştirme
-    - CLAHE algoritması
-    - Gürültü azaltma
-    - Keskinleştirme
-    - Gri tonlama
-    - Kenar tespiti
-    - Yüz algılama
-    - Fotoğraf karşılaştırma
-    """)
 
 st.markdown("---")
 
