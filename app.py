@@ -792,29 +792,6 @@ if page == "🏠 Ana Sayfa":
             </div>
             """, unsafe_allow_html=True)
 
-    st.markdown("### 📂 Fotoğrafını Yükle")
-
-    home_upload = st.file_uploader(
-        "Fotoğraf seç",
-        type=["jpg", "jpeg", "png"],
-        key="home_upload"
-    )
-
-    if home_upload is not None:
-        new_bytes = home_upload.getvalue()
-
-        if st.session_state.photo_bytes != new_bytes:
-            st.session_state.photo_bytes = new_bytes
-            st.session_state.photo_name = home_upload.name
-            st.session_state.edited_image = None
-
-        st.success("Fotoğraf başarıyla yüklendi.")
-
-        st.image(
-            load_photo(),
-            caption="Yüklenen Fotoğraf",
-            use_container_width=True
-        )
 
 
 
@@ -1296,13 +1273,87 @@ elif page == "🖼️ Görüntü Düzenleme":
             )
 
         if operation == "Çizik ve Küçük Lekeleri Azaltma":
-            st.caption("Otomatik maske ile küçük, parlak çizik ve lekeleri azaltmayı dener. Her fotoğrafta kusursuz sonuç garanti değildir.")
+            st.caption("İnce çatlakları, açık renkli çizikleri ve küçük lekeleri çok ölçekli olarak tespit edip yalnızca seçilen hasarlı pikselleri onarır. Ağır hasarlı bölgelerde sonuç yaklaşık olabilir.")
+            st.markdown("**Çizik temizleme gücü**")
+            repair_level = st.segmented_control(
+                "Çizik temizleme gücü",
+                options=["Hafif", "Dengeli", "Güçlü"],
+                default="Güçlü",
+                selection_mode="single",
+                label_visibility="collapsed",
+                key="scratch_repair_level"
+            )
+            if repair_level is None:
+                repair_level = "Güçlü"
+            level_settings = {
+                "Hafif": {"threshold": 34, "min_area": 4, "max_fraction": 0.0025, "min_aspect": 1.8, "radius": 2, "method": cv2.INPAINT_TELEA},
+                "Dengeli": {"threshold": 27, "min_area": 4, "max_fraction": 0.0050, "min_aspect": 1.5, "radius": 3, "method": cv2.INPAINT_TELEA},
+                "Güçlü": {"threshold": 23, "min_area": 5, "max_fraction": 0.0080, "min_aspect": 1.35, "radius": 3, "method": cv2.INPAINT_NS}
+            }
+            settings = level_settings[repair_level]
+
             gray_for_mask = cv2.cvtColor(original, cv2.COLOR_RGB2GRAY)
-            kernel_mask = cv2.getStructuringElement(cv2.MORPH_RECT, (9, 3))
-            blackhat = cv2.morphologyEx(gray_for_mask, cv2.MORPH_BLACKHAT, kernel_mask)
-            _, mask = cv2.threshold(blackhat, 18, 255, cv2.THRESH_BINARY)
-            mask = cv2.dilate(mask, np.ones((3, 3), np.uint8), iterations=1)
-            result = cv2.inpaint(original, mask, 3, cv2.INPAINT_TELEA)
+            gray_for_mask = cv2.GaussianBlur(gray_for_mask, (3, 3), 0)
+            damage_response = np.zeros_like(gray_for_mask)
+
+            for length in (9, 15, 23, 31):
+                for kernel_size in ((length, 3), (3, length), (length, 5), (5, length)):
+                    line_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, kernel_size)
+                    bright_lines = cv2.morphologyEx(gray_for_mask, cv2.MORPH_TOPHAT, line_kernel)
+                    dark_lines = cv2.morphologyEx(gray_for_mask, cv2.MORPH_BLACKHAT, line_kernel)
+                    damage_response = cv2.max(damage_response, cv2.max(bright_lines, dark_lines))
+
+            _, candidate_mask = cv2.threshold(
+                damage_response,
+                settings["threshold"],
+                255,
+                cv2.THRESH_BINARY
+            )
+
+            candidate_mask = cv2.morphologyEx(
+                candidate_mask,
+                cv2.MORPH_OPEN,
+                np.ones((2, 2), np.uint8)
+            )
+
+            count, labels, stats, centers = cv2.connectedComponentsWithStats(
+                candidate_mask,
+                connectivity=8
+            )
+            mask = np.zeros_like(candidate_mask)
+            image_area = original.shape[0] * original.shape[1]
+            max_component_area = max(30, int(image_area * settings["max_fraction"]))
+
+            for component_id in range(1, count):
+                x, y, component_width, component_height, area = stats[component_id]
+                longer_side = max(component_width, component_height)
+                shorter_side = max(1, min(component_width, component_height))
+                aspect_ratio = longer_side / shorter_side
+                compactness = area / max(1, component_width * component_height)
+                is_thin_damage = aspect_ratio >= settings["min_aspect"] and compactness <= 0.72
+                is_small_spot = area <= 18 and longer_side <= 7
+                if settings["min_area"] <= area <= max_component_area and (is_thin_damage or is_small_spot):
+                    mask[labels == component_id] = 255
+
+            if repair_level == "Güçlü":
+                mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+
+            if np.any(mask):
+                result = cv2.inpaint(
+                    original,
+                    mask,
+                    settings["radius"],
+                    settings["method"]
+                )
+                blend_strength = {"Hafif": 0.78, "Dengeli": 0.88, "Güçlü": 0.94}[repair_level]
+                result = cv2.addWeighted(original, 1 - blend_strength, result, blend_strength, 0)
+            else:
+                result = original.copy()
+
+            if not np.any(mask):
+                st.warning("Bu fotoğrafta seçilen hassasiyette çizik tespit edilemedi. Daha yüksek çözünürlüklü bir fotoğraf deneyebilirsiniz.")
+            else:
+                st.caption(f"Tespit edilen ve onarıma alınan alan: %{(np.count_nonzero(mask) / mask.size) * 100:.1f}")
 
         elif operation == "Arka Planı Bulanıklaştırma":
             st.caption("Merkezdeki konuyu yaklaşık olarak koruyan basit bir maske kullanır; karmaşık sahnelerde kenarlar tam doğru ayrılmayabilir.")
